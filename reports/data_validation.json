@@ -1,0 +1,91 @@
+{
+    "status": "PASSED",
+    "dataset": {
+        "rows": 119390,
+        "columns": 32
+    },
+    "missing_values": {
+        "total": 129425,
+        "by_column": {
+            "children": 4,
+            "country": 488,
+            "agent": 16340,
+            "company": 112593
+        }
+    },
+    "duplicates": 31994,
+    "binary_checks": {
+        "is_canceled": {
+            "valid_values": [
+                0,
+                1
+            ],
+            "invalid_values": []
+        },
+        "is_repeated_guest": {
+            "valid_values": [
+                0,
+                1
+            ],
+            "invalid_values": []
+        }
+    },
+    "numerical_checks": {
+        "lead_time": {
+            "negative_values": 0
+        },
+        "stays_in_weekend_nights": {
+            "negative_values": 0
+        },
+        "stays_in_week_nights": {
+            "negative_values": 0
+        },
+        "adults": {
+            "negative_values": 0
+        },
+        "children": {
+            "negative_values": 0
+        },
+        "babies": {
+            "negative_values": 0
+        },
+        "previous_cancellations": {
+            "negative_values": 0
+        },
+        "previous_bookings_not_canceled": {
+            "negative_values": 0
+        },
+        "booking_changes": {
+            "negative_values": 0
+        },
+        "days_in_waiting_list": {
+            "negative_values": 0
+        },
+        "required_car_parking_spaces": {
+            "negative_values": 0
+        },
+        "total_of_special_requests": {
+            "negative_values": 0
+        },
+        "adr": {
+            "negative_values": 1
+        }
+    },
+    "categorical_checks": {
+        "hotel": {
+            "invalid_values": []
+        },
+        "arrival_date_month": {
+            "invalid_values": []
+        },
+        "reservation_status": {
+            "invalid_values": []
+        }
+    },
+    "invalid_dates": 0,
+    "errors": [],
+    "warnings": [
+        "31994 duplicate rows detected.",
+        "1 negative ADR values detected. Review these observations."
+    ]
+}

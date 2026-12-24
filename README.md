@@ -1,0 +1,233 @@
+# Hotel Booking Cancellation Prediction — MLOps Project
+
+## Project Overview
+
+This project focuses on building an MLOps pipeline for predicting hotel booking cancellations using the Hotel Booking Demand dataset.
+
+The objective is to prepare reliable, reproducible, and model-ready data that can be used by machine learning components developed as part of the team project.
+
+## Dataset
+
+**Hotel Booking Demand**
+
+- Source: [Kaggle — Hotel Booking Demand](https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand)
+- Original authors: Nuno Antonio, Ana Almeida, and Luis Nunes
+- Original dataset: 119,390 rows and 32 columns
+- License: CC BY 4.0
+
+Download `hotel_bookings.csv` and place it in:
+
+```text
+data/raw/hotel_bookings.csv
+```
+
+The raw dataset and generated data files are excluded from Git.
+
+## Data Pipeline — Person 1
+
+The data preparation pipeline consists of six main stages.
+
+### 1. Data Ingestion
+
+- Load the raw CSV dataset.
+- Verify its SHA-256 checksum using a source manifest.
+- Check the expected dataset schema.
+- Record dataset provenance.
+
+### 2. Data Validation
+
+- Check required columns and missing values.
+- Detect duplicate records.
+- Validate binary and categorical values.
+- Check numerical constraints and date formats.
+- Generate a validation report.
+
+Output: `reports/data_validation.json`
+
+### 3. Data Cleaning
+
+- Remove exact duplicate rows.
+- Replace missing `children` values with zero.
+- Replace negative ADR values with missing values.
+- Preserve missing values in `country`, `agent`, and `company` for subsequent preprocessing.
+
+Output: `data/processed/hotel_bookings_cleaned.csv`
+
+### 4. Feature Engineering
+
+Create additional features, including:
+
+- `total_guests`
+- `total_nights`
+- `arrival_date`
+- `has_weekend_stay`
+- `has_weekday_stay`
+- `lead_time_category`
+- `has_special_requests`
+- `is_family`
+
+Output: `data/processed/hotel_bookings_features.csv`
+
+### 5. Data Splitting
+
+Split the dataset into three subsets:
+
+| Dataset | Rows | Percentage |
+|---|---:|---:|
+| Training | 61,177 | 70% |
+| Validation | 13,109 | 15% |
+| Test | 13,110 | 15% |
+| **Total** | **87,396** | **100%** |
+
+Stratified splitting is used to preserve the target distribution.
+
+### 6. Data Preprocessing
+
+- Separate numerical and categorical features.
+- Handle missing values.
+- Scale numerical features.
+- Encode categorical features using One-Hot Encoding.
+- Fit the preprocessing pipeline on the training set only.
+- Apply the fitted transformations to validation and test sets.
+
+The resulting datasets contain **238 transformed features**.
+
+The fitted preprocessing pipeline is saved as:
+
+```text
+models/preprocessor.joblib
+```
+
+Processed matrices are stored in:
+
+```text
+data/processed/model_ready/
+```
+
+## Project Structure
+
+```text
+hotel-booking-mlops/
+│
+├── configs/
+│
+├── data/
+│   ├── raw/
+│   ├── processed/
+│   └── splits/
+│
+├── models/
+│
+├── reports/
+│   ├── data_cleaning.json
+│   └── data_validation.json
+│
+├── src/
+│   └── hotel_booking_mlops/
+│       ├── data/
+│       │   ├── ingest.py
+│       │   ├── validate.py
+│       │   ├── clean.py
+│       │   └── split.py
+│       │
+│       └── features/
+│           ├── build_features.py
+│           └── preprocess.py
+│
+├── tests/
+├── .gitignore
+├── .python-version
+├── pyproject.toml
+├── uv.lock
+└── README.md
+```
+
+## Installation
+
+### Prerequisites
+
+- Python 3.11+
+- [uv](https://docs.astral.sh/uv/)
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/GoD-Dor/Hotel-booking-cancellation-prediction.git
+cd Hotel-booking-cancellation-prediction
+```
+
+### 2. Install dependencies
+
+```bash
+uv sync
+```
+
+### 3. Prepare the dataset
+
+Download the dataset from Kaggle and place `hotel_bookings.csv` inside `data/raw/`.
+
+### 4. Run the pipeline
+
+Execute the following commands in order:
+
+```bash
+uv run python -m hotel_booking_mlops.data.ingest --record-source
+uv run python -m hotel_booking_mlops.data.validate
+uv run python -m hotel_booking_mlops.data.clean
+uv run python -m hotel_booking_mlops.features.build_features
+uv run python -m hotel_booking_mlops.data.split
+uv run python -m hotel_booking_mlops.features.preprocess
+```
+
+**Note:** Use `--record-source` when initializing the source manifest for a newly downloaded dataset. For subsequent runs with the same dataset, use the ingestion command without this option to verify its checksum against the existing manifest.
+
+## Code Quality
+
+Ruff is used for Python linting.
+
+Run:
+
+```bash
+uv run ruff check src
+```
+
+Run the automated test suite:
+
+```bash
+uv run pytest
+```
+
+Automated test cases have not yet been added.
+
+## Current Results
+
+| Metric | Result |
+|---|---:|
+| Original dataset | 119,390 rows |
+| Cleaned dataset | 87,396 rows |
+| Features after engineering | 40 columns |
+| Numerical features before encoding | 18 |
+| Categorical features before encoding | 10 |
+| Final transformed features | 238 |
+
+## Team Contributions
+
+This project is developed collaboratively.
+
+**Person 1 — Data Engineering and Preprocessing**
+
+Responsible for:
+- Data ingestion and integrity checks
+- Data validation
+- Data cleaning
+- Feature engineering
+- Dataset splitting
+- Data preprocessing and encoding
+
+Other project components are handled by the remaining team members.
+
+## License and Data Attribution
+
+The Hotel Booking Demand dataset is distributed under the Creative Commons Attribution 4.0 International (CC BY 4.0) license.
+
+Dataset source: https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand

@@ -1,0 +1,23 @@
+{
+    "original_rows": 119390,
+    "original_columns": 32,
+    "operations": {
+        "duplicates_removed": 31994,
+        "children_missing_filled_with_zero": 4,
+        "negative_adr_replaced_with_nan": 1,
+        "preserved_missing_values": {
+            "country": 452,
+            "agent": 12193,
+            "company": 82137
+        }
+    },
+    "cleaned_rows": 87396,
+    "cleaned_columns": 32,
+    "rows_removed": 31994,
+    "remaining_missing_values": {
+        "country": 452,
+        "agent": 12193,
+        "company": 82137,
+        "adr": 1
+    }
+}
