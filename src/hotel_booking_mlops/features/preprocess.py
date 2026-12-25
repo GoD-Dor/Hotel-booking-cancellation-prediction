@@ -1,4 +1,3 @@
-
 import json
 import logging
 from pathlib import Path
@@ -22,6 +21,7 @@ MODEL_DIR = PROJECT_ROOT / "models"
 PREPROCESSOR_PATH = MODEL_DIR / "preprocessor.joblib"
 logger = logging.getLogger(__name__)
 
+
 def load_splits():
     """Load train, validation and test datasets."""
 
@@ -42,14 +42,13 @@ def load_splits():
 def build_preprocessor(X_train):
     """Build numerical and categorical preprocessing pipelines."""
 
-    numerical_features = X_train.select_dtypes(
-        include=["number"]
-    ).columns.tolist()
+    numerical_features = X_train.select_dtypes(include=["number"]).columns.tolist()
 
     categorical_features = [
-    col for col in X_train.columns
-    if not pd.api.types.is_numeric_dtype(X_train[col])
-       ]
+        col
+        for col in X_train.columns
+        if not pd.api.types.is_numeric_dtype(X_train[col])
+    ]
 
     numerical_pipeline = Pipeline(
         steps=[
@@ -85,9 +84,7 @@ def preprocess_data():
     splits = load_splits()
 
     X_train, _ = splits["train"]
-    preprocessor, numerical_features, categorical_features = (
-        build_preprocessor(X_train)
-    )
+    preprocessor, numerical_features, categorical_features = build_preprocessor(X_train)
 
     logger.info("Numerical features: %s", len(numerical_features))
     logger.info("Categorical features: %s", len(categorical_features))
@@ -112,9 +109,7 @@ def preprocess_data():
         matrix = sparse.csr_matrix(matrix)
 
         if not np.isfinite(matrix.data).all():
-            raise ValueError(
-                f"Non-finite values detected in {name}."
-            )
+            raise ValueError(f"Non-finite values detected in {name}.")
 
         save_npz(
             OUTPUT_DIR / f"X_{name}_processed.npz",

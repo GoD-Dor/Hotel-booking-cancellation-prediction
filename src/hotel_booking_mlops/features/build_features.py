@@ -1,4 +1,3 @@
-
 import argparse
 import logging
 from pathlib import Path
@@ -11,20 +10,9 @@ import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
-DEFAULT_INPUT = (
-    PROJECT_ROOT
-    / "data"
-    / "processed"
-    / "hotel_bookings_cleaned.csv"
-)
+DEFAULT_INPUT = PROJECT_ROOT / "data" / "processed" / "hotel_bookings_cleaned.csv"
 
-DEFAULT_OUTPUT = (
-    PROJECT_ROOT
-    / "data"
-    / "processed"
-    / "hotel_bookings_features.csv"
-)
-
+DEFAULT_OUTPUT = PROJECT_ROOT / "data" / "processed" / "hotel_bookings_features.csv"
 
 # ============================================================
 # LOGGING
@@ -37,10 +25,10 @@ logging.basicConfig(
 
 logger = logging.getLogger(__name__)
 
-
 # ============================================================
 # FEATURE ENGINEERING
 # ============================================================
+
 
 def build_features(df: pd.DataFrame) -> pd.DataFrame:
     """Create additional features from hotel booking data."""
@@ -48,46 +36,37 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     logger.info("Starting feature engineering...")
 
     df = df.copy()
+    original_columns = len(df.columns)
 
-    # --------------------------------------------------------
     # 1. Total number of guests
-    # --------------------------------------------------------
+    df["total_guests"] = df["adults"] + df["children"] + df["babies"]
 
-    df["total_guests"] = (
-        df["adults"]
-        + df["children"]
-        + df["babies"]
-    )
-
-    # --------------------------------------------------------
     # 2. Total length of stay
-    # --------------------------------------------------------
+    df["total_nights"] = df["stays_in_weekend_nights"] + df["stays_in_week_nights"]
 
-    df["total_nights"] = (
-        df["stays_in_weekend_nights"]
-        + df["stays_in_week_nights"]
-    )
-
-    # --------------------------------------------------------
     # 3. Arrival date
-    # --------------------------------------------------------
-
     month_mapping = {
         month: index
         for index, month in enumerate(
             [
-                "January", "February", "March",
-                "April", "May", "June",
-                "July", "August", "September",
-                "October", "November", "December",
+                "January",
+                "February",
+                "March",
+                "April",
+                "May",
+                "June",
+                "July",
+                "August",
+                "September",
+                "October",
+                "November",
+                "December",
             ],
             start=1,
         )
     }
 
-    month_number = df["arrival_date_month"].map(
-        month_mapping
-    )
+    month_number = df["arrival_date_month"].map(month_mapping)
 
     df["arrival_date"] = pd.to_datetime(
         {
@@ -98,26 +77,13 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
         errors="coerce",
     )
 
-    # --------------------------------------------------------
     # 4. Weekend stay indicator
-    # --------------------------------------------------------
+    df["has_weekend_stay"] = (df["stays_in_weekend_nights"] > 0).astype(int)
 
-    df["has_weekend_stay"] = (
-        df["stays_in_weekend_nights"] > 0
-    ).astype(int)
-
-    # --------------------------------------------------------
     # 5. Weekday stay indicator
-    # --------------------------------------------------------
+    df["has_weekday_stay"] = (df["stays_in_week_nights"] > 0).astype(int)
 
-    df["has_weekday_stay"] = (
-        df["stays_in_week_nights"] > 0
-    ).astype(int)
-
-    # --------------------------------------------------------
     # 6. Booking lead time categories
-    # --------------------------------------------------------
-
     df["lead_time_category"] = pd.cut(
         df["lead_time"],
         bins=[-1, 7, 30, 90, 180, float("inf")],
@@ -130,27 +96,15 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
         ],
     )
 
-    # --------------------------------------------------------
-    # 7. Total special requests indicator
-    # --------------------------------------------------------
+    # 7. Family indicator
+    df["is_family"] = ((df["children"] + df["babies"]) > 0).astype(int)
 
-    df["has_special_requests"] = (
-        df["total_of_special_requests"] > 0
-    ).astype(int)
-
-    # --------------------------------------------------------
-    # 8. Family indicator
-    # --------------------------------------------------------
-
-    df["is_family"] = (
-        (df["children"] + df["babies"]) > 0
-    ).astype(int)
+    new_features = len(df.columns) - original_columns
 
     logger.info(
-        "Feature engineering completed. "
-        "Original columns: %s | New columns: %s",
-        len(df.columns) - 8,
-        len(df.columns),
+        "Feature engineering completed. Original columns: %s | New features: %s",
+        original_columns,
+        new_features,
     )
 
     return df
@@ -160,11 +114,9 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
 # MAIN
 # ============================================================
 
-def main():
 
-    parser = argparse.ArgumentParser(
-        description="Hotel booking feature engineering"
-    )
+def main():
+    parser = argparse.ArgumentParser(description="Hotel booking feature engineering")
 
     parser.add_argument(
         "--input",
@@ -182,12 +134,9 @@ def main():
 
     try:
         if not args.input.exists():
-            raise FileNotFoundError(
-                f"Input file not found: {args.input}"
-            )
+            raise FileNotFoundError(f"Input file not found: {args.input}")
 
         df = pd.read_csv(args.input)
-
         features_df = build_features(df)
 
         args.output.parent.mkdir(

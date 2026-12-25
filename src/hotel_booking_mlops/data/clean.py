@@ -1,4 +1,3 @@
-
 import argparse
 import json
 import logging
@@ -17,13 +16,9 @@ from hotel_booking_mlops.data.ingest import (
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
-DEFAULT_OUTPUT = (
-    PROJECT_ROOT / "data" / "processed" / "hotel_bookings_cleaned.csv"
-)
+DEFAULT_OUTPUT = PROJECT_ROOT / "data" / "processed" / "hotel_bookings_cleaned.csv"
 
-DEFAULT_REPORT = (
-    PROJECT_ROOT / "reports" / "data_cleaning.json"
-)
+DEFAULT_REPORT = PROJECT_ROOT / "reports" / "data_cleaning.json"
 
 
 # ============================================================
@@ -41,6 +36,7 @@ logger = logging.getLogger(__name__)
 # ============================================================
 # DATA CLEANING
 # ============================================================
+
 
 def clean_data(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     """Clean the Hotel Booking Demand dataset."""
@@ -79,9 +75,7 @@ def clean_data(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     # Policy: assume missing children values represent zero.
     df["children"] = df["children"].fillna(0).astype("int64")
 
-    report["operations"]["children_missing_filled_with_zero"] = (
-        missing_children
-    )
+    report["operations"]["children_missing_filled_with_zero"] = missing_children
 
     logger.info(
         "Filled %s missing children values with 0.",
@@ -98,9 +92,7 @@ def clean_data(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     # Preserve the observation but mark ADR as missing.
     df.loc[df["adr"] < 0, "adr"] = float("nan")
 
-    report["operations"]["negative_adr_replaced_with_nan"] = (
-        negative_adr
-    )
+    report["operations"]["negative_adr_replaced_with_nan"] = negative_adr
 
     logger.info(
         "Replaced %s negative ADR values with NaN.",
@@ -116,9 +108,7 @@ def clean_data(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         for column in ["country", "agent", "company"]
     }
 
-    report["operations"]["preserved_missing_values"] = (
-        preserved_missing
-    )
+    report["operations"]["preserved_missing_values"] = preserved_missing
 
     # --------------------------------------------------------
     # 5. Final dataset information
@@ -128,9 +118,7 @@ def clean_data(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     report["cleaned_columns"] = len(df.columns)
     report["rows_removed"] = int(original_rows - len(df))
     report["remaining_missing_values"] = {
-        column: int(count)
-        for column, count in df.isna().sum().items()
-        if count > 0
+        column: int(count) for column, count in df.isna().sum().items() if count > 0
     }
 
     logger.info("Data cleaning completed.")
@@ -144,6 +132,7 @@ def clean_data(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
 # ============================================================
 # SAVE OUTPUTS
 # ============================================================
+
 
 def save_outputs(
     df: pd.DataFrame,
@@ -181,11 +170,10 @@ def save_outputs(
 # CLI
 # ============================================================
 
+
 def main():
 
-    parser = argparse.ArgumentParser(
-        description="Hotel Booking Demand data cleaning"
-    )
+    parser = argparse.ArgumentParser(description="Hotel Booking Demand data cleaning")
 
     parser.add_argument(
         "--input",

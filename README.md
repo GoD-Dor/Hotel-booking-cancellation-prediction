@@ -70,17 +70,30 @@ Output: `data/processed/hotel_bookings_features.csv`
 
 ### 5. Data Splitting
 
-Split the dataset into three subsets:
+The dataset is split chronologically according to the booking date,
+calculated as:
 
-| Dataset | Rows | Percentage |
-|---|---:|---:|
-| Training | 61,177 | 70% |
-| Validation | 13,109 | 15% |
-| Test | 13,110 | 15% |
-| **Total** | **87,396** | **100%** |
+`booking_date = arrival_date - lead_time`
 
-Stratified splitting is used to preserve the target distribution.
+The split boundaries are:
 
+| Dataset | Booking date range | Rows |
+|---|---|---:|
+| Training | 2013-06-24 to 2016-12-02 | 54,730 |
+| Validation | 2016-12-03 to 2017-02-20 | 13,078 |
+| Test | 2017-02-21 to 2017-08-31 | 13,154 |
+
+Training rows are retained only when their outcome was known
+by the validation cutoff (`reservation_status_date <= 2016-12-03`).
+
+A total of 6,434 unresolved training rows are excluded.
+
+The split manifest records the dataset SHA-256 checksum, cutoff dates,
+split sizes, date ranges, and target distributions.
+
+**Dataset SHA-256 checksum:**
+
+`eafcf97ada4cfc8201731c52181ceecb6f553db4f0f6503f06c3601e33a760fd`
 ### 6. Data Preprocessing
 
 - Separate numerical and categorical features.
@@ -90,8 +103,7 @@ Stratified splitting is used to preserve the target distribution.
 - Fit the preprocessing pipeline on the training set only.
 - Apply the fitted transformations to validation and test sets.
 
-The resulting datasets contain **238 transformed features**.
-
+The resulting datasets contain **232 transformed features**.
 The fitted preprocessing pipeline is saved as:
 
 ```text
@@ -171,7 +183,7 @@ Download the dataset from Kaggle and place `hotel_bookings.csv` inside `data/raw
 Execute the following commands in order:
 
 ```bash
-uv run python -m hotel_booking_mlops.data.ingest --record-source
+uv run python -m hotel_booking_mlops.data.ingest
 uv run python -m hotel_booking_mlops.data.validate
 uv run python -m hotel_booking_mlops.data.clean
 uv run python -m hotel_booking_mlops.features.build_features

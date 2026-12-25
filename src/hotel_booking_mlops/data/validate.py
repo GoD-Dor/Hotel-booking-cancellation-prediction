@@ -1,4 +1,3 @@
-
 import argparse
 import json
 import logging
@@ -17,9 +16,7 @@ from hotel_booking_mlops.data.ingest import (
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
-DEFAULT_OUTPUT = (
-    PROJECT_ROOT / "reports" / "data_validation.json"
-)
+DEFAULT_OUTPUT = PROJECT_ROOT / "reports" / "data_validation.json"
 
 REQUIRED_COLUMNS = [
     "hotel",
@@ -49,9 +46,18 @@ NON_NEGATIVE_COLUMNS = [
 ]
 
 VALID_MONTHS = [
-    "January", "February", "March", "April",
-    "May", "June", "July", "August",
-    "September", "October", "November", "December",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
 ]
 
 VALID_HOTELS = [
@@ -82,6 +88,7 @@ logger = logging.getLogger(__name__)
 # VALIDATION
 # ============================================================
 
+
 def validate_data(df: pd.DataFrame) -> dict:
     """Validate the quality and consistency of the dataset."""
 
@@ -109,9 +116,7 @@ def validate_data(df: pd.DataFrame) -> dict:
     missing_values = df.isnull().sum()
 
     missing_report = {
-        column: int(count)
-        for column, count in missing_values.items()
-        if count > 0
+        column: int(count) for column, count in missing_values.items() if count > 0
     }
 
     logger.info(
@@ -120,15 +125,12 @@ def validate_data(df: pd.DataFrame) -> dict:
     )
 
     missing_required = [
-        column
-        for column in REQUIRED_COLUMNS
-        if df[column].isnull().any()
+        column for column in REQUIRED_COLUMNS if df[column].isnull().any()
     ]
 
     if missing_required:
         errors.append(
-            "Missing values found in required columns: "
-            + ", ".join(missing_required)
+            "Missing values found in required columns: " + ", ".join(missing_required)
         )
 
     # --------------------------------------------------------
@@ -138,9 +140,7 @@ def validate_data(df: pd.DataFrame) -> dict:
     duplicate_count = int(df.duplicated().sum())
 
     if duplicate_count > 0:
-        warnings.append(
-            f"{duplicate_count} duplicate rows detected."
-        )
+        warnings.append(f"{duplicate_count} duplicate rows detected.")
 
     # --------------------------------------------------------
     # 4. Binary columns
@@ -154,27 +154,17 @@ def validate_data(df: pd.DataFrame) -> dict:
     binary_report = {}
 
     for column in binary_columns:
-        invalid_values = sorted(
-            df[column].dropna().unique().tolist()
-        )
+        invalid_values = sorted(df[column].dropna().unique().tolist())
 
-        invalid_values = [
-            value
-            for value in invalid_values
-            if value not in [0, 1]
-        ]
+        invalid_values = [value for value in invalid_values if value not in [0, 1]]
 
         binary_report[column] = {
             "valid_values": [0, 1],
-            "invalid_values": [
-                str(value) for value in invalid_values
-            ],
+            "invalid_values": [str(value) for value in invalid_values],
         }
 
         if invalid_values:
-            errors.append(
-                f"Invalid values in {column}: {invalid_values}"
-            )
+            errors.append(f"Invalid values in {column}: {invalid_values}")
 
     # --------------------------------------------------------
     # 5. Non-negative numerical columns
@@ -183,19 +173,14 @@ def validate_data(df: pd.DataFrame) -> dict:
     numerical_report = {}
 
     for column in NON_NEGATIVE_COLUMNS:
-        invalid_count = int(
-            (df[column].dropna() < 0).sum()
-        )
+        invalid_count = int((df[column].dropna() < 0).sum())
 
         numerical_report[column] = {
             "negative_values": invalid_count,
         }
 
         if invalid_count > 0:
-            errors.append(
-                f"{invalid_count} negative values found "
-                f"in {column}."
-            )
+            errors.append(f"{invalid_count} negative values found in {column}.")
 
     # ADR can contain unusual values. Report them without
     # automatically rejecting the dataset.
@@ -203,8 +188,7 @@ def validate_data(df: pd.DataFrame) -> dict:
 
     if negative_adr > 0:
         warnings.append(
-            f"{negative_adr} negative ADR values detected. "
-            "Review these observations."
+            f"{negative_adr} negative ADR values detected. Review these observations."
         )
 
     numerical_report["adr"] = {
@@ -227,22 +211,15 @@ def validate_data(df: pd.DataFrame) -> dict:
         observed_values = df[column].dropna().unique().tolist()
 
         invalid_values = [
-            value
-            for value in observed_values
-            if value not in valid_values
+            value for value in observed_values if value not in valid_values
         ]
 
         categorical_report[column] = {
-            "invalid_values": [
-                str(value) for value in invalid_values
-            ],
+            "invalid_values": [str(value) for value in invalid_values],
         }
 
         if invalid_values:
-            errors.append(
-                f"Unexpected categories in {column}: "
-                f"{invalid_values}"
-            )
+            errors.append(f"Unexpected categories in {column}: {invalid_values}")
 
     # --------------------------------------------------------
     # 7. Date validation
@@ -252,13 +229,13 @@ def validate_data(df: pd.DataFrame) -> dict:
         pd.to_datetime(
             df["reservation_status_date"],
             errors="coerce",
-        ).isna().sum()
+        )
+        .isna()
+        .sum()
     )
 
     if invalid_dates > 0:
-        errors.append(
-            f"{invalid_dates} invalid reservation status dates."
-        )
+        errors.append(f"{invalid_dates} invalid reservation status dates.")
 
     # --------------------------------------------------------
     # 8. Final report
@@ -296,6 +273,7 @@ def validate_data(df: pd.DataFrame) -> dict:
 # SAVE REPORT
 # ============================================================
 
+
 def save_report(report: dict, output_path: Path) -> None:
     """Save validation results as a JSON report."""
 
@@ -319,11 +297,10 @@ def save_report(report: dict, output_path: Path) -> None:
 # CLI
 # ============================================================
 
+
 def main():
 
-    parser = argparse.ArgumentParser(
-        description="Hotel Booking Demand data validation"
-    )
+    parser = argparse.ArgumentParser(description="Hotel Booking Demand data validation")
 
     parser.add_argument(
         "--input",

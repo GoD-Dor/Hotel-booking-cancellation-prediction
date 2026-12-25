@@ -1,4 +1,3 @@
-
 import argparse
 import hashlib
 import json
@@ -16,9 +15,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 DEFAULT_INPUT = PROJECT_ROOT / "data" / "raw" / "hotel_bookings.csv"
 
-MANIFEST_PATH = (
-    PROJECT_ROOT / "data" / "raw" / "source_manifest.json"
-)
+MANIFEST_PATH = PROJECT_ROOT / "data" / "raw" / "source_manifest.json"
 
 EXPECTED_COLUMNS = [
     "hotel",
@@ -55,10 +52,7 @@ EXPECTED_COLUMNS = [
     "reservation_status_date",
 ]
 
-SOURCE_URL = (
-    "https://www.kaggle.com/datasets/"
-    "jessemostipak/hotel-booking-demand"
-)
+SOURCE_URL = "https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand"
 
 
 # ============================================================
@@ -77,6 +71,7 @@ logger = logging.getLogger(__name__)
 # SHA-256
 # ============================================================
 
+
 def calculate_sha256(file_path: Path) -> str:
     """Calculate the SHA-256 checksum of a file."""
 
@@ -92,6 +87,7 @@ def calculate_sha256(file_path: Path) -> str:
 # ============================================================
 # SOURCE MANIFEST
 # ============================================================
+
 
 def save_manifest(
     file_path: Path,
@@ -134,8 +130,7 @@ def verify_manifest(checksum: str) -> None:
 
     if not MANIFEST_PATH.exists():
         raise FileNotFoundError(
-            "Source manifest not found. "
-            "Run ingestion with --record-source first."
+            "Source manifest not found. Run ingestion with --record-source first."
         )
 
     with MANIFEST_PATH.open(encoding="utf-8") as file:
@@ -159,15 +154,14 @@ def verify_manifest(checksum: str) -> None:
 # INGESTION
 # ============================================================
 
+
 def ingest_data(
     input_path: Path,
     record_source: bool = False,
 ) -> pd.DataFrame:
 
     if not input_path.exists():
-        raise FileNotFoundError(
-            f"Dataset not found: {input_path}"
-        )
+        raise FileNotFoundError(f"Dataset not found: {input_path}")
 
     logger.info("Calculating SHA-256 checksum...")
 
@@ -176,9 +170,7 @@ def ingest_data(
     logger.info("SHA-256: %s", checksum)
 
     if record_source:
-        logger.warning(
-            "Recording this file as the approved source version."
-        )
+        logger.warning("Recording this file as the approved source version.")
     else:
         verify_manifest(checksum)
 
@@ -215,6 +207,7 @@ def ingest_data(
 # CLI
 # ============================================================
 
+
 def main():
 
     parser = argparse.ArgumentParser(
@@ -238,9 +231,9 @@ def main():
 
     try:
         ingest_data(
-          input_path=args.input,
-          record_source=args.record_source,
-              )
+            input_path=args.input,
+            record_source=args.record_source,
+        )
 
         logger.info("Ingestion completed successfully.")
 
