@@ -1,0 +1,40 @@
+{
+  "model": "gradient_boosting",
+  "threshold": 0.2779557768485736,
+  "all": {
+    "bookings": 13154,
+    "average_precision": 0.5631311330762271,
+    "roc_auc": 0.8020973426439211,
+    "precision": 0.4748391354561953,
+    "recall": 0.8043599776411403,
+    "f1": 0.597157381471107,
+    "true_negatives": 6393,
+    "false_positives": 3183,
+    "false_negatives": 700,
+    "true_positives": 2878
+  },
+  "City Hotel": {
+    "bookings": 8398,
+    "average_precision": 0.5336148036932074,
+    "roc_auc": 0.7611948744177971,
+    "precision": 0.4389099843645298,
+    "recall": 0.8238993710691824,
+    "f1": 0.5727193238122996,
+    "true_negatives": 3501,
+    "false_positives": 2512,
+    "false_negatives": 420,
+    "true_positives": 1965
+  },
+  "Resort Hotel": {
+    "bookings": 4756,
+    "average_precision": 0.6316355289509199,
+    "roc_auc": 0.8719485613877754,
+    "precision": 0.5763888888888888,
+    "recall": 0.7652975691533948,
+    "f1": 0.6575441123514584,
+    "true_negatives": 2892,
+    "false_positives": 671,
+    "false_negatives": 280,
+    "true_positives": 913
+  }
+}
