@@ -243,3 +243,41 @@ Other project components are handled by the remaining team members.
 The Hotel Booking Demand dataset is distributed under the Creative Commons Attribution 4.0 International (CC BY 4.0) license.
 
 Dataset source: https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand
+
+## Model training and MLflow (Person 2)
+
+### Run
+After the data pipeline (on a fresh clone, run ingestion once with --record-source):
+
+    uv run python -m hotel_booking_mlops.models.train
+    uv run python -m hotel_booking_mlops.models.evaluate
+    uv run python -m hotel_booking_mlops.models.final_test
+    uv run python -m hotel_booking_mlops.models.register
+    uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
+
+final_test refuses to run while reports/test_metrics.json exists. Remove that
+file only to rebuild the same model, never to choose a new one.
+
+### Model
+Gradient Boosting, version 1, threshold 0.278 chosen on validation (F1).
+Random Forest had almost the same average precision but a lower F1.
+
+| Test | Precision | Recall | F1 | Average precision |
+|---|---|---|---|---|
+| All | 0.475 | 0.804 | 0.597 | 0.563 |
+| City Hotel | 0.439 | 0.824 | 0.573 | 0.534 |
+| Resort Hotel | 0.576 | 0.765 | 0.658 | 0.632 |
+
+### Limits
+- About half of the flagged bookings are not canceled.
+- arrival_date_year was removed: with the label filter, every 2017 booking
+  left in training was canceled.
+- The label filter may still bias other inputs.
+- Probability calibration was not checked.
+
+### For Person 3 (API)
+- Get the release/model folder from Person 2 (it is not in Git).
+- Load it with mlflow.sklearn.load_model("release/model").
+- Send the fields listed in input_fields of release_manifest.json.
+- Probability: predict_proba(data)[:, 1]. Canceled if probability >= threshold.
+- Check your result against the fixture in release_manifest.json.
