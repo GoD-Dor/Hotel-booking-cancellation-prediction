@@ -5,6 +5,7 @@ description = "End-to-end MLOps project for hotel booking cancellation predictio
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "mlflow>=3.16",
     "numpy>=2.4.6",
     "pandas>=3.1.2",
     "pyyaml>=6.0.5",

@@ -21,7 +21,7 @@ data/raw/*
 data/processed/*
 data/splits/
 # Models
-models/
+/models/
 *.pkl
 *.joblib
 *.onnx
@@ -46,3 +46,4 @@ htmlcov/
 # Logs
 *.log
 
+mlflow.db
