@@ -63,7 +63,6 @@ Create additional features, including:
 - `has_weekend_stay`
 - `has_weekday_stay`
 - `lead_time_category`
-- `has_special_requests`
 - `is_family`
 
 Output: `data/processed/hotel_bookings_features.csv`
@@ -142,6 +141,7 @@ hotel-booking-mlops/
 │       │   ├── clean.py
 │       │   └── split.py
 │       │
+│       └── models/     # training, evaluation, registry
 │       └── features/
 │           ├── build_features.py
 │           └── preprocess.py
@@ -183,7 +183,8 @@ Download the dataset from Kaggle and place `hotel_bookings.csv` inside `data/raw
 Execute the following commands in order:
 
 ```bash
-uv run python -m hotel_booking_mlops.data.ingest
+# First run: add --record-source, then check the SHA-256 starts with 7c2ae42a
+uv run python -m hotel_booking_mlops.data.ingest --record-source
 uv run python -m hotel_booking_mlops.data.validate
 uv run python -m hotel_booking_mlops.data.clean
 uv run python -m hotel_booking_mlops.features.build_features
@@ -209,7 +210,7 @@ Run the automated test suite:
 uv run pytest
 ```
 
-Automated test cases have not yet been added.
+The tests cover the data pipeline, the model and the reloaded registered model.
 
 ## Current Results
 
@@ -217,32 +218,10 @@ Automated test cases have not yet been added.
 |---|---:|
 | Original dataset | 119,390 rows |
 | Cleaned dataset | 87,396 rows |
-| Features after engineering | 40 columns |
+| Features after engineering | 39 columns |
 | Numerical features before encoding | 18 |
 | Categorical features before encoding | 10 |
-| Final transformed features | 238 |
-
-## Team Contributions
-
-This project is developed collaboratively.
-
-**Person 1 — Data Engineering and Preprocessing**
-
-Responsible for:
-- Data ingestion and integrity checks
-- Data validation
-- Data cleaning
-- Feature engineering
-- Dataset splitting
-- Data preprocessing and encoding
-
-Other project components are handled by the remaining team members.
-
-## License and Data Attribution
-
-The Hotel Booking Demand dataset is distributed under the Creative Commons Attribution 4.0 International (CC BY 4.0) license.
-
-Dataset source: https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand
+| Final transformed features | 232 |
 
 ## Model training and MLflow (Person 2)
 
@@ -257,6 +236,16 @@ After the data pipeline (on a fresh clone, run ingestion once with --record-sour
 
 final_test refuses to run while reports/test_metrics.json exists. Remove that
 file only to rebuild the same model, never to choose a new one.
+
+### Models compared
+
+| Model (validation) | Average precision | Best F1 |
+|---|---|---|
+| Random Forest | 0.599 | 0.608 |
+| Gradient Boosting | 0.598 | 0.616 |
+| Logistic Regression | 0.585 | 0.595 |
+| Decision Tree | 0.539 | not tuned |
+| Dummy | 0.291 | not tuned |
 
 ### Model
 Gradient Boosting, version 1, threshold 0.278 chosen on validation (F1).
@@ -281,3 +270,31 @@ Random Forest had almost the same average precision but a lower F1.
 - Send the fields listed in input_fields of release_manifest.json.
 - Probability: predict_proba(data)[:, 1]. Canceled if probability >= threshold.
 - Check your result against the fixture in release_manifest.json.
+
+
+## Team Contributions
+
+This project is developed collaboratively.
+
+**Person 1 — Data Engineering and Preprocessing**
+
+Responsible for:
+- Data ingestion and integrity checks
+- Data validation
+- Data cleaning
+- Feature engineering
+- Dataset splitting
+- Data preprocessing and encoding
+
+**Person 2 - Model Training and MLflow**
+
+Model comparison, experiment tracking, threshold selection, final test,
+model registry, release manifest and model tests.
+
+Other project components are handled by the remaining team members.
+
+## License and Data Attribution
+
+The Hotel Booking Demand dataset is distributed under the Creative Commons Attribution 4.0 International (CC BY 4.0) license.
+
+Dataset source: https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand
