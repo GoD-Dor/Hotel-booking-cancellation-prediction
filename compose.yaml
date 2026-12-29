@@ -1,0 +1,17 @@
+﻿services:
+  hotel-cancellation-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: hotel-cancellation-api:latest
+    ports:
+      - "8000:8000"
+    environment:
+      MANIFEST_PATH: /app/release_manifest.json
+      MODEL_DIR: /app/release/model
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
