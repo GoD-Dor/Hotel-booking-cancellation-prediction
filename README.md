@@ -298,3 +298,28 @@ Other project components are handled by the remaining team members.
 The Hotel Booking Demand dataset is distributed under the Creative Commons Attribution 4.0 International (CC BY 4.0) license.
 
 Dataset source: https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand
+
+## Inference API, Docker & Kubernetes Deployment (Person 3)
+
+### 1. Local API Execution
+Ensure release/model/ and release_manifest.json are present in the project root, then start the FastAPI server:
+uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+Available endpoints:
+- GET /health: Liveness check
+- GET /ready: Readiness check verifying MLflow model and manifest are loaded (returns 503 if unavailable)
+- POST /predict: Validates 22 booking fields (rejecting extra/leakage fields) and returns probability, predicted class, threshold, and model version
+- GET /metrics: Prometheus-compatible request, latency, and prediction metrics
+
+Run end-to-end smoke test:
+uv run python scripts/smoke_test_api.py http://localhost:8000
+
+### 2. Docker & Docker Compose
+Build and run the containerized service (non-root user):
+docker compose up -d --build
+
+### 3. Kubernetes Deployment
+Apply Deployment (with probes and resource limits) and NodePort Service:
+kubectl apply -f k8s/deployment.yaml
+kubectl apply -f k8s/service.yaml
+kubectl rollout status deployment/hotel-cancellation-api
