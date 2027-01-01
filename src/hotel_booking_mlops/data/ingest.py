@@ -213,7 +213,7 @@ def main():
     parser.add_argument(
         "--record-source",
         action="store_true",
-        help="Record a new approved source checksum",
+        help="Save source provenance information in the manifest",
     )
 
     args = parser.parse_args()
