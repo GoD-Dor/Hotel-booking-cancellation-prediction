@@ -1,0 +1,27 @@
+groups:
+  - name: hotel
+    rules:
+      - alert: HotelMetricsUnavailable
+        expr: up{job="hotel-api"} == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: API metrics unreachable. Check Uvicorn and Docker host connectivity.
+      - alert: HotelModelNotReady
+        expr: (probe_success{job="hotel-ready"} == 0) and on() (up{job="hotel-api"} == 1)
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: API responds but readiness probe fails. Check the model and manifest.
+      - alert: ReadinessProbeUnavailable
+        expr: up{job="hotel-ready"} == 0
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: The readiness probe exporter is unavailable.
+      - alert: HotelPredictionServerErrors
+        expr: sum(increase(http_requests_total{job="hotel-api",endpoint="/predict",status_code=~"5.."}[2m])) > 0
+        for: 10s
+        labels: {severity: warning}
+        annotations:
+          summary: Prediction endpoint returned a server error in the last two minutes.

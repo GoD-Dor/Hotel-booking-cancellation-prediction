@@ -1,0 +1,25 @@
+name: hotel-monitoring
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+  probe:
+    image: prom/blackbox-exporter:latest
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/hotel/dashboard.json
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./datasource.yaml:/etc/grafana/provisioning/datasources/hotel.yaml:ro
+      - ./provider.yaml:/etc/grafana/provisioning/dashboards/hotel.yaml:ro
+      - ./dashboard.json:/var/lib/hotel/dashboard.json:ro
+      - grafana_data:/var/lib/grafana
+volumes:
+  grafana_data: {}

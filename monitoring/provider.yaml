@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: Hotel
+    type: file
+    folder: Hotel MLOps
+    options:
+      path: /var/lib/hotel

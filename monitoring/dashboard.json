@@ -1,0 +1,370 @@
+{
+  "title": "Hotel bookings | API health and predictions",
+  "uid": "hotel-api",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "API metrics reachable",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hotelprom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "DOWN"
+                },
+                "1": {
+                  "text": "UP"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"hotel-api\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hotelprom"
+          },
+          "legendFormat": "API metrics reachable"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Model readiness",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hotelprom"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "NOT READY"
+                },
+                "1": {
+                  "text": "READY"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "probe_success{job=\"hotel-ready\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hotelprom"
+          },
+          "legendFormat": "Model readiness"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Prediction requests / second",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hotelprom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_requests_total{job=\"hotel-api\",endpoint=\"/predict\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hotelprom"
+          },
+          "legendFormat": "Prediction requests / second"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Prediction latency \u00b7 p95",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hotelprom"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95,sum by(le)(rate(http_request_duration_seconds_bucket{job=\"hotel-api\",endpoint=\"/predict\"}[2m])))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hotelprom"
+          },
+          "legendFormat": "Prediction latency \u00b7 p95"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Prediction requests by HTTP status",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hotelprom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(status_code)(http_requests_total{job=\"hotel-api\",endpoint=\"/predict\"})",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hotelprom"
+          },
+          "legendFormat": "HTTP {{status_code}}"
+        }
+      ],
+      "options": {}
+    },
+    {
+      "id": 6,
+      "title": "Predicted class by model version",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hotelprom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(predicted_class,model_version)(model_predictions_total{job=\"hotel-api\"})",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hotelprom"
+          },
+          "legendFormat": "Class {{predicted_class}} / v{{model_version}}"
+        }
+      ],
+      "options": {}
+    },
+    {
+      "id": 7,
+      "title": "Rejected requests \u00b7 HTTP 422 / second",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hotelprom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_requests_total{job=\"hotel-api\",endpoint=\"/predict\",status_code=\"422\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hotelprom"
+          },
+          "legendFormat": "Rejected requests \u00b7 HTTP 422 / second"
+        }
+      ],
+      "options": {}
+    },
+    {
+      "id": 8,
+      "title": "Server errors \u00b7 HTTP 5xx / second",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hotelprom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_requests_total{job=\"hotel-api\",endpoint=\"/predict\",status_code=~\"5..\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "hotelprom"
+          },
+          "legendFormat": "Server errors \u00b7 HTTP 5xx / second"
+        }
+      ],
+      "options": {}
+    }
+  ]
+}
