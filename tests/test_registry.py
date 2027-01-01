@@ -1,4 +1,4 @@
-﻿import json
+import json
 from pathlib import Path
 
 import mlflow
@@ -21,7 +21,8 @@ def test_reloaded_model_matches_fixture(model):
     booking = pd.DataFrame([FIXTURE["input"]])
     probability = model.predict_proba(booking)[0, 1]
     assert probability == pytest.approx(
-        FIXTURE["probability"], abs=FIXTURE["tolerance"])
+        FIXTURE["probability"], abs=FIXTURE["tolerance"]
+    )
 
 
 def test_unseen_category(model):

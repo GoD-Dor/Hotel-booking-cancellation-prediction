@@ -1,4 +1,4 @@
-﻿from hotel_booking_mlops.data.split import FEATURES
+from hotel_booking_mlops.data.split import FEATURES
 from hotel_booking_mlops.features.build_features import build_features
 
 

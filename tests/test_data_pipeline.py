@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 
 from hotel_booking_mlops.data import split as split_module
+from hotel_booking_mlops.data.clean import clean_data
 from hotel_booking_mlops.features.preprocess import build_preprocessor
 
 
@@ -170,3 +171,35 @@ def test_preprocessor_handles_new_categories():
 
     assert transformed.shape[0] == 1
     assert np.isfinite(transformed.data).all()
+
+
+def test_clean_data_preserves_and_flags_exact_duplicates():
+    source = pd.DataFrame(
+        {
+            "children": [0.0, 0.0, 0.0],
+            "adr": [100.0, 100.0, 150.0],
+            "country": ["PRT", "PRT", "FRA"],
+            "agent": [1.0, 1.0, 2.0],
+            "company": [None, None, None],
+        }
+    )
+
+    cleaned, report = clean_data(source)
+
+    # All observations must be preserved.
+    assert len(cleaned) == 3
+
+    # The two identical rows must be flagged.
+    assert cleaned["possible_duplicate"].tolist() == [
+        True,
+        True,
+        False,
+    ]
+
+    duplicate_analysis = report["operations"]["duplicate_analysis"]
+
+    assert duplicate_analysis["duplicate_groups"] == 1
+    assert duplicate_analysis["rows_in_duplicate_groups"] == 2
+    assert duplicate_analysis["extra_occurrences"] == 1
+    assert duplicate_analysis["rows_removed"] == 0
+    assert duplicate_analysis["duplicate_rows_percentage"] == 66.67
