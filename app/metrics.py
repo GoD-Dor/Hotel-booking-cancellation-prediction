@@ -1,4 +1,4 @@
-﻿from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
 REQUEST_COUNT = Counter(
     "http_requests_total",
@@ -17,6 +17,7 @@ PREDICTION_COUNT = Counter(
     "Total predictions made by predicted class",
     ["predicted_class", "model_version"],
 )
+
 
 def render_metrics() -> tuple[bytes, str]:
     return generate_latest(), CONTENT_TYPE_LATEST

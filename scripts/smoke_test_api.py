@@ -1,4 +1,4 @@
-﻿import json
+import json
 import sys
 import urllib.request
 from pathlib import Path
@@ -7,10 +7,12 @@ BASE_URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"
 MANIFEST = json.loads(Path("release_manifest.json").read_text(encoding="utf-8"))
 FIXTURE = MANIFEST["fixture"]
 
+
 def check_endpoint(path: str) -> dict:
     with urllib.request.urlopen(f"{BASE_URL}{path}", timeout=10) as resp:
         assert resp.status == 200, f"Expected 200 from {path}, got {resp.status}"
         return json.loads(resp.read().decode("utf-8"))
+
 
 def main() -> None:
     health = check_endpoint("/health")
@@ -37,6 +39,7 @@ def main() -> None:
         f"Expected class {FIXTURE['class']}, got {result['predicted_class']}"
     )
     print("Smoke test passed:", json.dumps(result))
+
 
 if __name__ == "__main__":
     main()

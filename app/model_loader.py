@@ -1,14 +1,17 @@
-﻿import json
+import json
 import os
 from pathlib import Path
 
 import mlflow.sklearn
 import pandas as pd
+from mlflow.exceptions import MlflowException
 
 
 class ModelService:
     def __init__(self, manifest_path: str | None = None, model_dir: str | None = None):
-        self.manifest_path = Path(manifest_path or os.getenv("MANIFEST_PATH", "release_manifest.json"))
+        self.manifest_path = Path(
+            manifest_path or os.getenv("MANIFEST_PATH", "release_manifest.json")
+        )
         self.model_dir = Path(model_dir or os.getenv("MODEL_DIR", "release/model"))
         self.manifest: dict = {}
         self.model = None
@@ -28,7 +31,7 @@ class ModelService:
             self.model = mlflow.sklearn.load_model(str(mlmodel_files[0].parent))
             self.is_ready = True
             self.load_error = None
-        except Exception as exc:
+        except (OSError, ValueError, MlflowException) as exc:
             self.model = None
             self.is_ready = False
             self.load_error = str(exc)
