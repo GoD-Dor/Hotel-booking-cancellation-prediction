@@ -17,7 +17,8 @@ y_val = pd.read_csv("data/splits/y_val.csv").squeeze("columns")
 
 models = {
     "random_forest": RandomForestClassifier(
-        n_estimators=200, min_samples_leaf=5, random_state=42, n_jobs=-1),
+        n_estimators=200, min_samples_leaf=5, random_state=42, n_jobs=-1
+    ),
     "logistic_regression": LogisticRegression(max_iter=2000, random_state=42),
     "gradient_boosting": GradientBoostingClassifier(random_state=42),
 }
@@ -26,11 +27,13 @@ mlflow.set_experiment("hotel-cancellation")
 results = []
 
 for name, model in models.items():
-    pipeline = Pipeline([
-        ("features", FunctionTransformer(add_features)),
-        ("preprocess", build_preprocessor(add_features(X_train))[0]),
-        ("model", model),
-    ])
+    pipeline = Pipeline(
+        [
+            ("features", FunctionTransformer(add_features)),
+            ("preprocess", build_preprocessor(add_features(X_train))[0]),
+            ("model", model),
+        ]
+    )
     pipeline.fit(X_train, y_train)
     probability = pipeline.predict_proba(X_val)[:, 1]
 

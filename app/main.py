@@ -1,4 +1,4 @@
-﻿import time
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -46,7 +46,9 @@ def health():
 @app.get("/ready")
 def ready():
     if not model_service.is_ready:
-        raise HTTPException(status_code=503, detail=f"Model not ready: {model_service.load_error}")
+        raise HTTPException(
+            status_code=503, detail=f"Model not ready: {model_service.load_error}"
+        )
     return {"status": "ready", "model_version": model_service.model_version}
 
 
