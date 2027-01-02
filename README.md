@@ -141,10 +141,15 @@ The following original columns are not included in the 28 selected features:
 | Stage | Columns |
 |---|---:|
 | Original source dataset | 32 |
-| After feature engineering | 39 |
+| After data cleaning (`possible_duplicate` added) | 33 |
+| After feature engineering | 40 |
 | Selected split inputs | 28 |
 | Inputs after `arrival_date_year` removal | 27 |
 | Target | 1, stored separately |
+
+**Data quality flag:** `possible_duplicate` is preserved in the cleaned and
+feature-engineered datasets for traceability. It is not included in the
+28 approved model input features.
 
 ### 5. Data Splitting
 
