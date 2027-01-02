@@ -4,6 +4,8 @@ import numpy as np
 import pandas as pd
 
 from hotel_booking_mlops.data import split as split_module
+from hotel_booking_mlops.data.clean import clean_data
+from hotel_booking_mlops.data.validate import validate_data
 from hotel_booking_mlops.features.preprocess import build_preprocessor
 
 
@@ -70,11 +72,7 @@ def test_chronological_split(tmp_path, monkeypatch):
         "MANIFEST_PATH",
         output_dir / "split_manifest.json",
     )
-    monkeypatch.setattr(
-        split_module,
-        "PROJECT_ROOT",
-        tmp_path,
-    )
+    monkeypatch.setattr(split_module, "PROJECT_ROOT", tmp_path)
 
     split_module.split_data()
 
@@ -127,7 +125,6 @@ def test_preprocessor_handles_missing_values():
     )
 
     preprocessor, _, _ = build_preprocessor(X_train)
-
     transformed = preprocessor.fit_transform(X_train)
 
     assert np.isfinite(transformed.data).all()
@@ -164,9 +161,191 @@ def test_preprocessor_handles_new_categories():
     )
 
     preprocessor, _, _ = build_preprocessor(X_train)
-
     preprocessor.fit(X_train)
+
     transformed = preprocessor.transform(X_new)
 
     assert transformed.shape[0] == 1
     assert np.isfinite(transformed.data).all()
+
+
+def test_clean_data_preserves_and_flags_exact_duplicates():
+    """Check that exact duplicates are preserved and flagged."""
+
+    source = pd.DataFrame(
+        {
+            "hotel": ["Resort Hotel", "Resort Hotel", "City Hotel"],
+            "is_canceled": [0, 0, 1],
+            "lead_time": [10, 10, 20],
+            "children": [0.0, 0.0, 0.0],
+            "adr": [100.0, 100.0, 150.0],
+            "country": ["PRT", "PRT", "FRA"],
+            "agent": [1.0, 1.0, 2.0],
+            "company": [None, None, None],
+        }
+    )
+
+    cleaned, report = clean_data(source)
+
+    assert len(cleaned) == 3
+    assert cleaned["possible_duplicate"].tolist() == [True, True, False]
+
+    duplicate_analysis = report["operations"]["duplicate_analysis"]
+
+    assert duplicate_analysis["duplicate_groups"] == 1
+    assert duplicate_analysis["rows_in_duplicate_groups"] == 2
+    assert duplicate_analysis["extra_occurrences"] == 1
+    assert duplicate_analysis["rows_removed"] == 0
+    assert duplicate_analysis["policy"] == "preserve_and_flag"
+
+
+def test_validate_data_detects_missing_required_columns():
+    """Check that missing required columns cause validation failure."""
+
+    df = pd.DataFrame({"hotel": ["Resort Hotel"]})
+
+    report = validate_data(df)
+
+    assert report["status"] == "FAILED"
+    assert any("Missing required columns" in error for error in report["errors"])
+    assert "reservation_status_date" in str(report["errors"])
+
+
+def test_validate_data_detects_invalid_target_values():
+    """Check that invalid target values are detected."""
+
+    df = pd.DataFrame(
+        {
+            "is_canceled": [0, 1, 2],
+        }
+    )
+
+    report = validate_data(df)
+
+    assert report["status"] == "FAILED"
+    assert any("is_canceled" in error for error in report["errors"])
+
+
+def test_validate_data_detects_negative_lead_time():
+    """Check that negative lead_time values are detected."""
+
+    df = pd.DataFrame(
+        {
+            "lead_time": [10, 20, -5],
+        }
+    )
+
+    report = validate_data(df)
+
+    assert report["status"] == "FAILED"
+    assert any("lead_time" in error for error in report["errors"])
+
+
+def test_validate_data_detects_unexpected_numeric_types():
+    """Check that non-numeric values in numeric columns are detected."""
+
+    df = pd.DataFrame(
+        {
+            "lead_time": [10, 20, "ten"],
+        }
+    )
+
+    report = validate_data(df)
+
+    assert report["status"] == "FAILED"
+    assert report["type_checks"]["lead_time"]["invalid_count"] == 1
+    assert any("lead_time" in error for error in report["errors"])
+
+
+def test_validate_data_reports_row_issues_for_invalid_values():
+    """Check that invalid values are associated with row-level reasons."""
+
+    df = pd.DataFrame(
+        {
+            "is_canceled": [0, 1, 2],
+            "lead_time": [10, 20, -5],
+        }
+    )
+
+    report = validate_data(df)
+
+    assert report["status"] == "FAILED"
+
+    row_issues = report["row_issues"]
+
+    assert any(
+        issue["column"] == "is_canceled" and str(issue["value"]) == "2"
+        for issue in row_issues
+    )
+
+    assert any(
+        issue["column"] == "lead_time" and str(issue["value"]) == "-5"
+        for issue in row_issues
+    )
+
+
+def test_validate_data_reports_missing_required_values():
+    """Check that missing required values are reported with row details."""
+
+    df = pd.DataFrame(
+        {
+            "hotel": ["Resort Hotel", None],
+        }
+    )
+
+    report = validate_data(df)
+
+    assert report["status"] == "FAILED"
+
+    assert any(
+        issue["column"] == "hotel"
+        and issue["row_index"] == "1"
+        and issue["reason"] == "Missing value in required column"
+        for issue in report["row_issues"]
+    )
+
+
+def test_validate_data_reports_invalid_categories():
+    """Check that invalid categories are reported with row details."""
+
+    df = pd.DataFrame(
+        {
+            "hotel": ["Resort Hotel", "Invalid Hotel"],
+        }
+    )
+
+    report = validate_data(df)
+
+    assert report["status"] == "FAILED"
+
+    assert any(
+        issue["column"] == "hotel"
+        and issue["row_index"] == "1"
+        and issue["reason"] == "Unexpected categorical value"
+        for issue in report["row_issues"]
+    )
+
+
+def test_validate_data_reports_invalid_dates():
+    """Check that invalid dates are reported with row details."""
+
+    df = pd.DataFrame(
+        {
+            "reservation_status_date": [
+                "2017-01-01",
+                "invalid-date",
+            ],
+        }
+    )
+
+    report = validate_data(df)
+
+    assert report["status"] == "FAILED"
+    assert report["invalid_dates"] == 1
+
+    assert any(
+        issue["column"] == "reservation_status_date"
+        and issue["row_index"] == "1"
+        and issue["reason"] == "Invalid reservation status date"
+        for issue in report["row_issues"]
+    )

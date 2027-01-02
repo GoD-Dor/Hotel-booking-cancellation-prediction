@@ -45,6 +45,16 @@ NON_NEGATIVE_COLUMNS = [
     "total_of_special_requests",
 ]
 
+NUMERIC_COLUMNS = [
+    "is_canceled",
+    "is_repeated_guest",
+    "arrival_date_year",
+    "arrival_date_week_number",
+    "arrival_date_day_of_month",
+    "adr",
+    *NON_NEGATIVE_COLUMNS,
+]
+
 VALID_MONTHS = [
     "January",
     "February",
@@ -71,7 +81,6 @@ VALID_RESERVATION_STATUSES = [
     "No-Show",
 ]
 
-
 # ============================================================
 # LOGGING
 # ============================================================
@@ -83,7 +92,6 @@ logging.basicConfig(
 
 logger = logging.getLogger(__name__)
 
-
 # ============================================================
 # VALIDATION
 # ============================================================
@@ -94,6 +102,7 @@ def validate_data(df: pd.DataFrame) -> dict:
 
     errors = []
     warnings = []
+    row_issues = []
 
     logger.info("Starting data validation...")
 
@@ -108,6 +117,8 @@ def validate_data(df: pd.DataFrame) -> dict:
         rows,
         columns,
     )
+
+    available_columns = set(df.columns)
 
     # --------------------------------------------------------
     # 2. Missing values
@@ -124,8 +135,14 @@ def validate_data(df: pd.DataFrame) -> dict:
         int(missing_values.sum()),
     )
 
+    missing_columns = [
+        column for column in REQUIRED_COLUMNS if column not in available_columns
+    ]
+
     missing_required = [
-        column for column in REQUIRED_COLUMNS if df[column].isnull().any()
+        column
+        for column in REQUIRED_COLUMNS
+        if column in available_columns and df[column].isnull().any()
     ]
 
     if missing_required:
@@ -133,8 +150,69 @@ def validate_data(df: pd.DataFrame) -> dict:
             "Missing values found in required columns: " + ", ".join(missing_required)
         )
 
+        for column in missing_required:
+            missing_mask = df[column].isna()
+
+            for index in df.index[missing_mask]:
+                row_issues.append(
+                    {
+                        "row_index": str(index),
+                        "column": column,
+                        "value": None,
+                        "reason": "Missing value in required column",
+                    }
+                )
+
+    if missing_columns:
+        errors.append(f"Missing required columns: {sorted(missing_columns)}")
+
     # --------------------------------------------------------
-    # 3. Duplicate rows
+    # 3. Numeric type validation
+    # --------------------------------------------------------
+
+    type_report = {}
+
+    for column in NUMERIC_COLUMNS:
+        if column not in available_columns:
+            continue
+
+        converted = pd.to_numeric(
+            df[column],
+            errors="coerce",
+        )
+
+        invalid_mask = df[column].notna() & converted.isna()
+
+        invalid_values = (
+            df.loc[
+                invalid_mask,
+                column,
+            ]
+            .astype(str)
+            .unique()
+            .tolist()
+        )
+
+        type_report[column] = {
+            "invalid_values": invalid_values,
+            "invalid_count": int(invalid_mask.sum()),
+        }
+
+        if invalid_mask.any():
+            errors.append(f"Non-numeric values found in {column}: {invalid_values}")
+
+            for index in df.index[invalid_mask]:
+                row_issues.append(
+                    {
+                        "row_index": str(index),
+                        "column": column,
+                        "value": str(df.loc[index, column]),
+                        "reason": "Non-numeric value in numeric column",
+                    }
+                )
+
+    # --------------------------------------------------------
+    # 4. Duplicate rows
     # --------------------------------------------------------
 
     duplicate_count = int(df.duplicated().sum())
@@ -143,7 +221,7 @@ def validate_data(df: pd.DataFrame) -> dict:
         warnings.append(f"{duplicate_count} duplicate rows detected.")
 
     # --------------------------------------------------------
-    # 4. Binary columns
+    # 5. Binary columns
     # --------------------------------------------------------
 
     binary_columns = [
@@ -154,6 +232,9 @@ def validate_data(df: pd.DataFrame) -> dict:
     binary_report = {}
 
     for column in binary_columns:
+        if column not in available_columns:
+            continue
+
         invalid_values = sorted(df[column].dropna().unique().tolist())
 
         invalid_values = [value for value in invalid_values if value not in [0, 1]]
@@ -166,14 +247,34 @@ def validate_data(df: pd.DataFrame) -> dict:
         if invalid_values:
             errors.append(f"Invalid values in {column}: {invalid_values}")
 
+            invalid_mask = df[column].notna() & ~df[column].isin([0, 1])
+
+            for index in df.index[invalid_mask]:
+                row_issues.append(
+                    {
+                        "row_index": str(index),
+                        "column": column,
+                        "value": str(df.loc[index, column]),
+                        "reason": "Invalid binary value",
+                    }
+                )
+
     # --------------------------------------------------------
-    # 5. Non-negative numerical columns
+    # 6. Non-negative numerical columns
     # --------------------------------------------------------
 
     numerical_report = {}
 
     for column in NON_NEGATIVE_COLUMNS:
-        invalid_count = int((df[column].dropna() < 0).sum())
+        if column not in available_columns:
+            continue
+
+        numeric_values = pd.to_numeric(
+            df[column],
+            errors="coerce",
+        )
+
+        invalid_count = int((numeric_values.dropna() < 0).sum())
 
         numerical_report[column] = {
             "negative_values": invalid_count,
@@ -182,9 +283,29 @@ def validate_data(df: pd.DataFrame) -> dict:
         if invalid_count > 0:
             errors.append(f"{invalid_count} negative values found in {column}.")
 
-    # ADR can contain unusual values. Report them without
-    # automatically rejecting the dataset.
-    negative_adr = int((df["adr"].dropna() < 0).sum())
+            invalid_mask = numeric_values < 0
+
+            for index in df.index[invalid_mask]:
+                row_issues.append(
+                    {
+                        "row_index": str(index),
+                        "column": column,
+                        "value": str(df.loc[index, column]),
+                        "reason": "Negative value in non-negative column",
+                    }
+                )
+
+    # ADR negative values are reported as warnings.
+
+    if "adr" in available_columns:
+        adr_values = pd.to_numeric(
+            df["adr"],
+            errors="coerce",
+        )
+
+        negative_adr = int((adr_values.dropna() < 0).sum())
+    else:
+        negative_adr = 0
 
     if negative_adr > 0:
         warnings.append(
@@ -196,7 +317,7 @@ def validate_data(df: pd.DataFrame) -> dict:
     }
 
     # --------------------------------------------------------
-    # 6. Categorical values
+    # 7. Categorical values
     # --------------------------------------------------------
 
     categorical_rules = {
@@ -208,6 +329,9 @@ def validate_data(df: pd.DataFrame) -> dict:
     categorical_report = {}
 
     for column, valid_values in categorical_rules.items():
+        if column not in available_columns:
+            continue
+
         observed_values = df[column].dropna().unique().tolist()
 
         invalid_values = [
@@ -221,24 +345,48 @@ def validate_data(df: pd.DataFrame) -> dict:
         if invalid_values:
             errors.append(f"Unexpected categories in {column}: {invalid_values}")
 
+            invalid_mask = df[column].notna() & ~df[column].isin(valid_values)
+
+            for index in df.index[invalid_mask]:
+                row_issues.append(
+                    {
+                        "row_index": str(index),
+                        "column": column,
+                        "value": str(df.loc[index, column]),
+                        "reason": "Unexpected categorical value",
+                    }
+                )
+
     # --------------------------------------------------------
-    # 7. Date validation
+    # 8. Date validation
     # --------------------------------------------------------
 
-    invalid_dates = int(
-        pd.to_datetime(
+    if "reservation_status_date" in available_columns:
+        converted_dates = pd.to_datetime(
             df["reservation_status_date"],
             errors="coerce",
         )
-        .isna()
-        .sum()
-    )
 
-    if invalid_dates > 0:
-        errors.append(f"{invalid_dates} invalid reservation status dates.")
+        invalid_mask = converted_dates.isna()
+        invalid_dates = int(invalid_mask.sum())
+
+        if invalid_dates > 0:
+            errors.append(f"{invalid_dates} invalid reservation status dates.")
+
+            for index in df.index[invalid_mask]:
+                row_issues.append(
+                    {
+                        "row_index": str(index),
+                        "column": "reservation_status_date",
+                        "value": str(df.loc[index, "reservation_status_date"]),
+                        "reason": "Invalid reservation status date",
+                    }
+                )
+    else:
+        invalid_dates = 0
 
     # --------------------------------------------------------
-    # 8. Final report
+    # 9. Final report
     # --------------------------------------------------------
 
     status = "PASSED" if not errors else "FAILED"
@@ -255,6 +403,8 @@ def validate_data(df: pd.DataFrame) -> dict:
         },
         "duplicates": duplicate_count,
         "binary_checks": binary_report,
+        "type_checks": type_report,
+        "row_issues": row_issues,
         "numerical_checks": numerical_report,
         "categorical_checks": categorical_report,
         "invalid_dates": invalid_dates,
@@ -265,6 +415,7 @@ def validate_data(df: pd.DataFrame) -> dict:
     logger.info("Validation status: %s", status)
     logger.info("Errors: %s", len(errors))
     logger.info("Warnings: %s", len(warnings))
+    logger.info("Rows with reported issues: %s", len(row_issues))
 
     return report
 
@@ -299,7 +450,6 @@ def save_report(report: dict, output_path: Path) -> None:
 
 
 def main():
-
     parser = argparse.ArgumentParser(description="Hotel Booking Demand data validation")
 
     parser.add_argument(

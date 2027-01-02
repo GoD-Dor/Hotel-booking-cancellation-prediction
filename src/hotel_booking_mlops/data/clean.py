@@ -52,18 +52,40 @@ def clean_data(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     }
 
     # --------------------------------------------------------
-    # 1. Remove exact duplicates
+    # 1. Detect exact duplicate rows without removing them
     # --------------------------------------------------------
 
-    duplicate_count = int(df.duplicated().sum())
+    duplicate_mask = df.duplicated(keep=False)
 
-    df = df.drop_duplicates(keep="first").copy()
+    duplicate_rows = int(duplicate_mask.sum())
+    duplicate_extra_occurrences = int(df.duplicated().sum())
 
-    report["operations"]["duplicates_removed"] = duplicate_count
+    duplicate_groups = int(df.loc[duplicate_mask].drop_duplicates().shape[0])
+
+    # Preserve all observations and flag records belonging
+    # to an exact duplicate group.
+    df["possible_duplicate"] = duplicate_mask.astype(bool)
+
+    report["operations"]["duplicate_analysis"] = {
+        "duplicate_groups": duplicate_groups,
+        "rows_in_duplicate_groups": duplicate_rows,
+        "extra_occurrences": duplicate_extra_occurrences,
+        "rows_removed": 0,
+        "policy": "preserve_and_flag",
+    }
+    report["operations"]["duplicate_analysis"]["duplicate_rows_percentage"] = (
+        round(
+            duplicate_rows / original_rows * 100,
+            2,
+        )
+        if original_rows
+        else 0.0
+    )
 
     logger.info(
-        "Removed %s exact duplicate rows.",
-        duplicate_count,
+        "Detected %s duplicate groups involving %s rows. Preserved all observations.",
+        duplicate_groups,
+        duplicate_rows,
     )
 
     # --------------------------------------------------------

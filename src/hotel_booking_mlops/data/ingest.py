@@ -53,7 +53,7 @@ EXPECTED_COLUMNS = [
 ]
 
 SOURCE_URL = "https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand"
-
+EXPECTED_SHA256 = "7c2ae42a7353905ea136e5c2287f17c92c5435826598bfbb8491c6f0c7b1fc06"
 
 # ============================================================
 # LOGGING
@@ -125,26 +125,15 @@ def save_manifest(
     logger.info("Source manifest saved: %s", MANIFEST_PATH)
 
 
-def verify_manifest(checksum: str) -> None:
-    """Verify that the source file matches the recorded checksum."""
+def verify_source_checksum(checksum: str) -> None:
+    """Verify the source file against the independently recorded checksum."""
 
-    if not MANIFEST_PATH.exists():
-        raise FileNotFoundError(
-            "Source manifest not found. Run ingestion with --record-source first."
-        )
-
-    with MANIFEST_PATH.open(encoding="utf-8") as file:
-        manifest = json.load(file)
-
-    expected_checksum = manifest["sha256"]
-
-    if checksum != expected_checksum:
+    if checksum != EXPECTED_SHA256:
         raise ValueError(
             "Dataset integrity check failed!\n"
-            f"Expected: {expected_checksum}\n"
+            f"Expected: {EXPECTED_SHA256}\n"
             f"Actual:   {checksum}\n"
-            "Use --record-source only after deliberately "
-            "reviewing a new dataset version."
+            "The source dataset does not match the approved version."
         )
 
     logger.info("Dataset checksum verified successfully.")
@@ -169,10 +158,10 @@ def ingest_data(
 
     logger.info("SHA-256: %s", checksum)
 
+    verify_source_checksum(checksum)
+
     if record_source:
-        logger.warning("Recording this file as the approved source version.")
-    else:
-        verify_manifest(checksum)
+        logger.info("Recording source provenance information.")
 
     logger.info("Reading CSV dataset...")
 
@@ -224,7 +213,7 @@ def main():
     parser.add_argument(
         "--record-source",
         action="store_true",
-        help="Record a new approved source checksum",
+        help="Save source provenance information in the manifest",
     )
 
     args = parser.parse_args()
