@@ -1,11 +1,22 @@
-﻿from typing import Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt
 
 VALID_MONTHS = Literal[
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
 ]
+
 
 class BookingRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
